@@ -329,6 +329,51 @@ export class AppComponent {
                 .send({}) // No content field
                 .expect(400);
         });
+
+        it('should reject template read path traversal', async () => {
+            const sessionResponse = await request(server.getHttpServer())
+                .post('/api/session')
+                .expect(200);
+
+            const sessionId = sessionResponse.body.sessionId;
+
+            await request(server.getHttpServer())
+                .get(`/api/session/${sessionId}/template/%2e%2e/escape.hbs`)
+                .expect(400);
+        });
+
+        it('should reject template write path traversal', async () => {
+            const sessionResponse = await request(server.getHttpServer())
+                .post('/api/session')
+                .expect(200);
+
+            const sessionId = sessionResponse.body.sessionId;
+
+            await request(server.getHttpServer())
+                .post(`/api/session/${sessionId}/template/%2e%2e/escape.hbs`)
+                .send({ content: '<div>escape</div>' })
+                .expect(400);
+        });
+
+        it('should reject generate-docs templatePath traversal', async () => {
+            await request(server.getHttpServer())
+                .post('/api/generate-docs')
+                .send({ customTemplateContent: '<div>escape</div>', templatePath: '../escape.hbs' })
+                .expect(400);
+        });
+
+        it('should reject session generate templatePath traversal', async () => {
+            const sessionResponse = await request(server.getHttpServer())
+                .post('/api/session')
+                .expect(200);
+
+            const sessionId = sessionResponse.body.sessionId;
+
+            await request(server.getHttpServer())
+                .post(`/api/session/${sessionId}/generate`)
+                .send({ customTemplateContent: '<div>escape</div>', templatePath: '../escape.hbs' })
+                .expect(400);
+        });
     });
 
     describe('Template Features', () => {
